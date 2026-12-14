@@ -4,6 +4,10 @@ A browser app for a no-equipment home workout plan. It shows today's session, te
 
 Everything runs on your device with [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker). No video is uploaded and there is no server. The MediaPipe runtime loads from jsDelivr and the pose model from Google's storage on first use. Your log is stored only in your browser.
 
+## Credits
+
+Exercise illustrations: Exercise data by [RepDB (repdb.co)](https://repdb.co), free tier, used in-app with attribution under the [RepDB free-tier licence](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md). The images in `img/exercises/` are part of this app only; they are not licensed for reuse as a dataset. Pose tracking by Google MediaPipe.
+
 ## Weekly plan
 
 | Day | Session |
@@ -43,7 +47,8 @@ Every exercise can also be logged by typing the number of reps or seconds.
 - `js/exercises.js`: exercise how-tos, camera rules and fault messages
 - `js/motion.js`: generic rep and hold analyzers
 - `js/pushup.js`: push-up analyzer with levels
-- `js/demo.js`: animated stick-figure demos
+- `js/demo.js`: exercise illustrations (crossfade between start and end) with stick-figure fallback
+- `img/exercises/`: RepDB illustrations (see Credits)
 - `test/`: tests on simulated skeletons; run `node test/pushup.test.mjs && node test/motion.test.mjs`
 
 ## Run locally

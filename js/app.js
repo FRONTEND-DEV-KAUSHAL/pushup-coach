@@ -201,7 +201,7 @@ function openExercise(exId, m = 'workout') {
     $('exLevelHow').textContent = `${PUSHUP_LEVELS[store.level].how} Too hard? Pick an easier level. Can do 3 × 12 easily? Move up.`;
   }
   stopDemo();
-  stopDemo = playDemo($('demo'), demoIdFor(exId, store.level));
+  stopDemo = playDemo($('demo'), demoIdFor(exId, store.level), isPush ? PUSHUP_LEVELS[store.level].name : ex.name);
 
   const fill = (id, items) => {
     const el = $(id); el.innerHTML = '';

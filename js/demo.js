@@ -112,10 +112,45 @@ export const DEMOS = {
 const BONES = [['sh', 'el'], ['el', 'wr'], ['sh', 'hip'], ['hip', 'kn'], ['kn', 'an'], ['hip', 'kn2'], ['kn2', 'an2']];
 const NS = 'http://www.w3.org/2000/svg';
 
-/** Start an animated demo inside `container`. Returns a stop() function. */
-export function playDemo(container, id) {
-  const demo = DEMOS[id];
+// Illustrations from RepDB (https://repdb.co), free tier, used in-app with attribution.
+// [start, end] positions; one image = a static pose.
+const IMG = (n) => new URL(`../img/exercises/${n}.webp`, import.meta.url).href;
+export const IMAGES = {
+  pushup_wall: ['wall-push-ups-start', 'wall-push-ups-peak'],
+  pushup_incline: ['incline-push-ups-start', 'incline-push-ups-peak'],
+  pushup_knee: ['knee-push-ups-start', 'knee-push-ups-peak'],
+  pushup_full: ['push-up-peak', 'push-up-start'],
+  pike: ['pike-push-ups-start', 'pike-push-ups-peak'],
+  dips: ['bench-dips-start', 'bench-dips-peak'],
+  superman: ['superman-start', 'superman-peak'],
+  plank: ['plank-main'],
+  squat: ['bodyweight-squat-start', 'bodyweight-squat-peak'],
+  lunge: ['lunge-start', 'lunge-peak'],
+  bridge: ['glute-bridge-start', 'glute-bridge-peak'],
+  legraise: ['lying-leg-raise-start', 'lying-leg-raise-peak'],
+};
+
+/** Show the exercise illustration (crossfading start ⇄ end), or the stick figure if none. */
+export function playDemo(container, id, label = 'exercise') {
+  const imgs = IMAGES[id];
   container.innerHTML = '';
+  container.classList.toggle('photo', !!imgs);
+  if (imgs) {
+    imgs.forEach((n, i) => {
+      const im = document.createElement('img');
+      im.src = IMG(n);
+      im.alt = imgs.length === 1 ? `${label}: correct position` : `${label}: ${i === 0 ? 'start' : 'end'} position`;
+      im.decoding = 'async';
+      if (i === 1) im.className = 'fade';
+      container.append(im);
+    });
+    return () => {};
+  }
+  return playStick(container, id);
+}
+
+function playStick(container, id) {
+  const demo = DEMOS[id];
   if (!demo) return () => {};
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 200 120');
