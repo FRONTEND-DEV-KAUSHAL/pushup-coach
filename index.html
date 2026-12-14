@@ -4,96 +4,155 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1115">
-  <meta name="description" content="Camera-based push-up form checker. Counts reps and tells you how to fix your form. Runs fully in your browser.">
-  <title>Push-up Coach</title>
+  <meta name="description" content="Home workout coach: today's plan, animated how-to for every exercise, camera form checks, rest timer and progress log. Runs fully in your browser.">
+  <title>Workout Coach</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Start screen -->
-  <section id="start" class="screen">
-    <div class="start-inner">
-      <h1>Push-up Coach</h1>
-      <p class="lede">Your camera watches your push-ups, counts reps and tells you what to fix. Video never leaves your device.</p>
+  <!-- Home: today's plan -->
+  <section id="home" class="screen">
+    <div class="wrap">
+      <header class="top">
+        <div class="grow">
+          <p class="eyebrow" id="todayLabel"></p>
+          <h1 id="sessionTitle">Workout Coach</h1>
+        </div>
+        <button class="icon-btn" data-go="settings" aria-label="Settings">⚙</button>
+      </header>
 
-      <ol class="setup">
-        <li><strong>Side view.</strong> Put the phone on the floor or a low shelf about 2 m away, so it sees you <em>from the side</em>. Turn the phone sideways (landscape).</li>
-        <li><strong>Whole body in frame.</strong> Head to feet, with your hands visible.</li>
-        <li><strong>Good light.</strong> Fitted clothes help.</li>
-        <li>Get into the top of a push-up and hold still for a second. Counting starts then.</li>
-      </ol>
-
-      <div class="options">
-        <label>Camera
-          <select id="facing">
-            <option value="user">Front (selfie)</option>
-            <option value="environment">Back</option>
-          </select>
-        </label>
-        <label>Strictness
-          <select id="strictness">
-            <option value="easy">Easy</option>
-            <option value="normal" selected>Normal</option>
-            <option value="strict">Strict</option>
-          </select>
-        </label>
-        <label>Accuracy
-          <select id="model">
-            <option value="lite" selected>Fast (lite)</option>
-            <option value="full">Accurate (full)</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="voice" checked> Voice feedback</label>
-      </div>
-
-      <button id="startBtn" class="primary">Start with camera</button>
-      <label class="secondary file-btn">Analyze a video file
-        <input type="file" id="fileInput" accept="video/*" hidden>
-      </label>
-      <p id="loadMsg" class="muted" aria-live="polite"></p>
-
-      <div id="history" class="history" hidden>
-        <h2>Recent sessions</h2>
-        <ul id="historyList"></ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- Workout screen -->
-  <section id="workout" class="screen" hidden>
-    <div class="stage">
-      <video id="video" playsinline muted></video>
-      <canvas id="canvas"></canvas>
-
-      <div class="hud-top">
-        <div class="stat"><span id="repCount">0</span><small>reps</small></div>
-        <div class="stat good"><span id="goodCount">0</span><small>good</small></div>
-        <div class="depth" title="Elbow bend: fill reaches the line at good depth">
-          <div class="depth-fill" id="depthFill"></div>
-          <div class="depth-target" id="depthTarget"></div>
+      <div id="restDay" class="card" hidden>
+        <strong>Rest day</strong>
+        <p>Recovery is part of the plan. A walk counts. <span id="nextSession"></span></p>
+        <div class="row">
+          <button class="secondary" data-session="upper">Do upper body anyway</button>
+          <button class="secondary" data-session="lower">Do legs &amp; core anyway</button>
         </div>
       </div>
 
-      <div id="status" class="status">Loading…</div>
+      <div id="maxTestCard" class="card accent" hidden>
+        <strong>First: push-up max test</strong>
+        <p>Do as many good push-ups as you can at your level (<span id="maxLevelName"></span>). Your sets will be half of that number.</p>
+        <button class="primary" id="maxTestBtn">Do the max test</button>
+      </div>
+
+      <div id="planCard" hidden>
+        <div class="level-row">
+          <span>Push-up level</span>
+          <select id="levelSelect" aria-label="Push-up level"></select>
+        </div>
+        <ul id="planList" class="plan-list"></ul>
+        <button class="primary" id="goBtn">Start workout</button>
+        <button class="link" id="switchSession"></button>
+      </div>
+
+      <div id="doneCard" class="card great" hidden>
+        <strong>Session complete</strong>
+        <p id="doneText"></p>
+        <button class="secondary" id="copyBtn">Copy summary for my reminder reply</button>
+      </div>
+
+      <nav class="links">
+        <button class="secondary" data-go="history">History</button>
+        <button class="secondary" id="freeCheckBtn">Free push-up check</button>
+      </nav>
+      <p id="homeMsg" class="muted" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Exercise guide -->
+  <section id="exercise" class="screen" hidden>
+    <div class="wrap">
+      <header class="top">
+        <button class="icon-btn" data-go="home" aria-label="Back">←</button>
+        <div class="grow">
+          <p class="eyebrow" id="exSetLabel"></p>
+          <h1 id="exName"></h1>
+        </div>
+      </header>
+      <div id="demo" class="demo"></div>
+      <div id="exLevelRow" class="level-row" hidden>
+        <span>Level</span>
+        <select id="exLevelSelect" aria-label="Push-up level"></select>
+      </div>
+      <p id="exLevelHow" class="muted small"></p>
+      <div class="target" id="exTarget"></div>
+
+      <div class="actions">
+        <button class="primary" id="camBtn">Start set with camera</button>
+        <button class="secondary" id="guidedBtn" hidden></button>
+        <details class="manual" id="manualBox">
+          <summary>Enter result without camera</summary>
+          <div class="row">
+            <input type="number" id="manualInput" inputmode="numeric" min="0" max="300" aria-label="Reps or seconds done">
+            <button class="secondary" id="manualSave">Save set</button>
+          </div>
+        </details>
+        <p id="exMsg" class="muted small" aria-live="polite"></p>
+      </div>
+
+      <h2>How to do it</h2>
+      <ol id="exSteps" class="steps"></ol>
+      <h2>Common mistakes</h2>
+      <ul id="exMistakes" class="mistakes"></ul>
+      <p class="muted small" id="exCamTip"></p>
+      <button class="link" id="skipBtn">Skip this exercise today</button>
+    </div>
+  </section>
+
+  <!-- Camera / guided set -->
+  <section id="set" class="screen" hidden>
+    <div class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div id="guided" class="guided" hidden>
+        <div id="guidedCue" class="cue"></div>
+        <div id="guidedSub" class="muted"></div>
+      </div>
+
+      <div class="hud-top">
+        <div class="stat"><span id="hudCount">0</span><small id="hudUnit">reps</small></div>
+        <div class="stat good" id="hudGoodBox"><span id="hudGood">0</span><small>good</small></div>
+        <div class="stat" id="hudTargetBox"><span id="hudTarget">–</span><small>target</small></div>
+        <div class="depth" id="depthBar" title="Range of motion: fill reaches the line at full range">
+          <div class="depth-fill" id="depthFill"></div>
+          <div class="depth-target"></div>
+        </div>
+      </div>
+
+      <div id="status" class="status"></div>
       <div id="feedback" class="feedback" hidden>
         <div id="fbTitle" class="fb-title"></div>
         <div id="fbTip" class="fb-tip"></div>
       </div>
       <div id="debug" class="debug" hidden></div>
     </div>
-
     <div class="controls">
       <button id="debugBtn" class="ghost" title="Show joint angles">Angles</button>
-      <button id="stopBtn" class="primary">Finish</button>
+      <button id="stopBtn" class="primary">Done</button>
     </div>
   </section>
 
-  <!-- Summary -->
+  <!-- Rest timer -->
+  <section id="rest" class="screen" hidden>
+    <div class="wrap center">
+      <p class="eyebrow">Rest</p>
+      <div id="restClock" class="clock">75</div>
+      <p id="lastSet" class="card"></p>
+      <p class="muted">Next: <strong id="restNext"></strong></p>
+      <div class="row">
+        <button class="secondary" id="addRest">+15 s</button>
+        <button class="primary" id="skipRest">I'm ready</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Free push-up check summary -->
   <section id="summary" class="screen" hidden>
-    <div class="start-inner">
-      <h1>Session summary</h1>
+    <div class="wrap">
+      <h1 id="sumTitle">Summary</h1>
       <div class="sum-stats">
         <div><span id="sumReps">0</span><small>reps</small></div>
         <div><span id="sumGood">0</span><small>good form</small></div>
@@ -102,7 +161,64 @@
       <div id="sumFocus" class="focus"></div>
       <h2>Every rep</h2>
       <ol id="sumList" class="rep-list"></ol>
-      <button id="againBtn" class="primary">Go again</button>
+      <button class="primary" id="sumBack">Back</button>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section id="history" class="screen" hidden>
+    <div class="wrap">
+      <header class="top">
+        <button class="icon-btn" data-go="home" aria-label="Back">←</button>
+        <h1 class="grow">History</h1>
+      </header>
+      <div id="maxTests" class="card"></div>
+      <ul id="historyList" class="history"></ul>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="screen" hidden>
+    <div class="wrap">
+      <header class="top">
+        <button class="icon-btn" data-go="home" aria-label="Back">←</button>
+        <h1 class="grow">Settings</h1>
+      </header>
+      <div class="options">
+        <label>Camera
+          <select id="facing">
+            <option value="user">Front (selfie)</option>
+            <option value="environment">Back</option>
+          </select>
+        </label>
+        <label>Push-up strictness
+          <select id="strictness">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="strict">Strict</option>
+          </select>
+        </label>
+        <label>Tracking accuracy
+          <select id="model">
+            <option value="lite" selected>Fast (lite)</option>
+            <option value="full">Accurate (full)</option>
+          </select>
+        </label>
+        <label>Rest between sets
+          <select id="restSec">
+            <option value="60">60 s</option>
+            <option value="75" selected>75 s</option>
+            <option value="90">90 s</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="voice" checked> Voice feedback</label>
+      </div>
+      <h2>Weekly plan</h2>
+      <ul class="week" id="weekList"></ul>
+      <p class="muted small">Targets go up by about 1 rep per set (5 s for plank) each week. Push-up sets are half of your max test.</p>
+      <h2>Data</h2>
+      <p class="muted small">Everything is stored only in this browser on this device.</p>
+      <button class="ghost danger" id="resetBtn">Reset all workout data</button>
     </div>
   </section>
 

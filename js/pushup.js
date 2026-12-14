@@ -24,7 +24,16 @@ export const PRESETS = {
   strict: { depthAngle: 85,  hipMinAngle: 166, lockoutAngle: 165, kneeMinAngle: 162, neckMinAngle: 152, minDescentMs: 600 },
 };
 
+// Push-up levels, easiest first. Each tweaks how the body is checked.
+export const VARIANTS = {
+  wall:    { variant: 'wall',    maxBodyTiltDeg: 90 },  // standing, hands on a wall
+  incline: { variant: 'incline', maxBodyTiltDeg: 65 },  // hands on a table / bench
+  knee:    { variant: 'knee',    maxBodyTiltDeg: 40 },  // on the knees
+  full:    { variant: 'full',    maxBodyTiltDeg: 40 },  // on the toes
+};
+
 export const DEFAULTS = {
+  variant: 'full',
   ...PRESETS.normal,
   minVisibility: 0.5,
   upAngle: 152,          // elbows this straight = rep finished / at top
@@ -79,30 +88,38 @@ export function measureFrame(landmarks, width, height, cfg = DEFAULTS) {
   const p = {};
   for (const k of Object.keys(idx)) p[k] = px(idx[k]);
 
-  const required = ['shoulder', 'elbow', 'wrist', 'hip', 'ankle'];
+  // Knee push-ups pivot on the knees, so the body line runs shoulder → hip → knee.
+  const kneeVariant = cfg.variant === 'knee';
+  const end = kneeVariant ? p.knee : p.ankle;
+  const required = ['shoulder', 'elbow', 'wrist', 'hip', kneeVariant ? 'knee' : 'ankle'];
   const missing = required.filter((k) => p[k].v < cfg.minVisibility);
   if (missing.length) return { ok: false, reason: 'partial', side, points: p, missing };
 
-  const dx = Math.abs(p.ankle.x - p.shoulder.x);
-  const dy = Math.abs(p.ankle.y - p.shoulder.y);
+  const dx = Math.abs(end.x - p.shoulder.x);
+  const dy = Math.abs(end.y - p.shoulder.y);
   const tilt = (Math.atan2(dy, dx) * 180) / Math.PI;
 
   const elbow = angleDeg(p.shoulder, p.elbow, p.wrist);
-  const hip = angleDeg(p.shoulder, p.hip, p.ankle);
+  const hip = angleDeg(p.shoulder, p.hip, end);
 
-  // Is the hip below (sag) or above (pike) the shoulder→ankle line? Image y grows downward.
-  let hipDir = 0;
-  if (dx > 1) {
-    const t = (p.hip.x - p.shoulder.x) / (p.ankle.x - p.shoulder.x);
-    const lineY = p.shoulder.y + t * (p.ankle.y - p.shoulder.y);
-    hipDir = p.hip.y > lineY ? 1 : -1; // 1 = sag, -1 = pike
-  }
+  // Sag = hip bends toward the hands' side of the shoulder→feet line (the floor, or the wall).
+  // Pike = hip bends away from it. Works for floor, incline and wall push-ups alike.
+  const hipDir = sameSide(p.shoulder, end, p.hip, p.wrist) ? 1 : -1; // 1 = sag, -1 = pike
 
-  const knee = p.knee.v >= cfg.minVisibility ? angleDeg(p.hip, p.knee, p.ankle) : null;
+  const knee = !kneeVariant && p.knee.v >= cfg.minVisibility ? angleDeg(p.hip, p.knee, p.ankle) : null;
   const neck = p.ear.v >= cfg.minVisibility ? angleDeg(p.ear, p.shoulder, p.hip) : null;
 
   const inPosition = tilt <= cfg.maxBodyTiltDeg;
-  return { ok: true, inPosition, reason: inPosition ? null : 'notPlank', side, points: p, elbow, hip, hipDir, knee, neck, tilt };
+  return { ok: true, inPosition, reason: inPosition ? null : 'notPlank', side, points: p, end, elbow, hip, hipDir, knee, neck, tilt };
+}
+
+function cross(a, b, c) {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+// Are points c and d on the same side of the line a→b?
+export function sameSide(a, b, c, d) {
+  return cross(a, b, c) * cross(a, b, d) > 0;
 }
 
 export class PushupAnalyzer {

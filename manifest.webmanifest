@@ -1,7 +1,7 @@
 {
-  "name": "Push-up Coach",
-  "short_name": "Push-ups",
-  "description": "Camera-based push-up form checker",
+  "name": "Workout Coach",
+  "short_name": "Workout",
+  "description": "Home workout coach with camera form checks",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

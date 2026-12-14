@@ -1,39 +1,50 @@
-# Push-up Coach
+# Workout Coach
 
-A browser app that watches your push-ups through the camera, counts reps, and tells you whether each rep had good form. If it didn't, it tells you what to fix.
+A browser app for a no-equipment home workout plan. It shows today's session, teaches each exercise with an animated demo, watches your form through the camera, counts reps, runs the rest timer, and logs your progress.
 
-Everything runs on your device with [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker). No video is uploaded and there is no server. The MediaPipe runtime loads from jsDelivr and the pose model from Google's storage on first use.
+Everything runs on your device with [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker). No video is uploaded and there is no server. The MediaPipe runtime loads from jsDelivr and the pose model from Google's storage on first use. Your log is stored only in your browser.
 
-## Use it
+## Weekly plan
 
-1. Open the site on your phone or laptop (it must be served over HTTPS for camera access; GitHub Pages is).
-2. Put the phone about 2 m away, **side-on**, in landscape, so your whole body is in frame.
-3. Press **Start with camera**, get into the top of a push-up and hold still for a second.
-4. Do your reps. Each rep gets a verdict and a tip, on screen and by voice.
-5. Press **Finish** for a summary with your most common mistake.
+| Day | Session |
+|---|---|
+| Monday, Thursday | **Upper body:** push-ups, pike push-ups, chair dips, Superman holds, plank |
+| Tuesday, Friday | **Legs & core:** squats, lunges, glute bridges, leg raises, plank |
+| Wed, Sat, Sun | Rest / walk |
 
-On a phone you can use "Add to Home Screen" to install it like an app.
+- 3 sets of each exercise, 60 to 90 s rest between sets (set in Settings).
+- **Push-ups:** pick a level (wall, incline, knee, full). Do a max test first; your sets are half of your max. Move up a level when 3 × 12 is easy.
+- Targets go up about 1 rep per set each week (plank: 5 s), up to a ceiling. Edit `TARGETS` in `js/plan.js`.
+- "Copy summary" gives a one-line text of the session to paste into a chat or reminder reply.
 
-## What it checks
+## Camera checks
 
-| Check | How | Tip it gives |
+Put the phone side-on to you, about 2 m away, in landscape, with your whole body in frame.
+
+| Exercise | Counts | Flags |
 |---|---|---|
-| Hips sagging | shoulder–hip–ankle angle bends, hip below the line | Brace core, squeeze glutes |
-| Hips too high | same angle, hip above the line | Lower hips into a straight plank |
-| Depth | elbow angle at the bottom > ~95° | Go down to ~90° |
-| Lockout | elbows not straightened at the top | Push all the way up |
-| Knees bent | hip–knee–ankle angle | Keep legs straight |
-| Head position | ear–shoulder–hip angle | Neutral neck |
-| Tempo | descent faster than ~0.4 s | Control the way down |
+| Push-ups (all levels) | elbow angle | hips sagging / too high, not deep enough, no lockout, bent knees, head dropping, too fast |
+| Pike push-ups | elbow angle | hips dropping, bent knees, not deep enough, too fast |
+| Chair dips | elbow angle | leaning away from the chair, not deep enough, too fast |
+| Squats | knee angle | not deep enough, leaning too far forward, too fast |
+| Lunges | front knee angle | not deep enough, leaning forward, too fast |
+| Glute bridges | shoulder–hip–knee angle | hips not high enough, no squeeze at the top |
+| Leg raises | shoulder–hip–ankle angle | legs not high enough, bent knees, lowering too fast |
+| Plank | hold timer (only runs with good form) | hips sagging / too high |
+| Superman holds | voice-guided timing (lift, hold 2 s, lower), no camera | |
 
-Half reps (elbows barely bend) are not counted. **Strictness** (Easy / Normal / Strict) changes the thresholds; they live in `PRESETS` in `js/pushup.js`.
+Every exercise can also be logged by typing the number of reps or seconds.
 
 ## Files
 
-- `index.html`, `css/style.css`: UI
-- `js/app.js`: camera, pose detection loop, drawing, feedback, summary and history
-- `js/pushup.js`: form analysis and rep counting (pure logic, no DOM)
-- `test/pushup.test.mjs`: tests on simulated skeletons, run with `node test/pushup.test.mjs`
+- `index.html`, `css/style.css`: screens and styling
+- `js/app.js`: screens, camera loop, drawing, voice, rest timer, history, settings
+- `js/plan.js`: weekly plan, targets, progression, log, summary text
+- `js/exercises.js`: exercise how-tos, camera rules and fault messages
+- `js/motion.js`: generic rep and hold analyzers
+- `js/pushup.js`: push-up analyzer with levels
+- `js/demo.js`: animated stick-figure demos
+- `test/`: tests on simulated skeletons; run `node test/pushup.test.mjs && node test/motion.test.mjs`
 
 ## Run locally
 
@@ -45,6 +56,7 @@ Then open http://localhost:8000 (localhost counts as secure, so the camera works
 
 ## Limits
 
-- Side view only. From the front, hip sag and depth can't be judged reliably.
+- Side view only. From the front, depth and body line can't be judged reliably.
 - Poor light, baggy clothes, or a body cut off at the edges reduce accuracy.
-- This is a training aid, not medical or professional advice.
+- Thresholds are tuned on simulated movement; real bodies may need adjusting.
+- This is a training aid, not medical or professional advice. Stop if something hurts.
