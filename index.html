@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="description" content="Camera-based push-up form checker. Counts reps and tells you how to fix your form. Runs fully in your browser.">
+  <title>Push-up Coach</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Start screen -->
+  <section id="start" class="screen">
+    <div class="start-inner">
+      <h1>Push-up Coach</h1>
+      <p class="lede">Your camera watches your push-ups, counts reps and tells you what to fix. Video never leaves your device.</p>
+
+      <ol class="setup">
+        <li><strong>Side view.</strong> Put the phone on the floor or a low shelf about 2 m away, so it sees you <em>from the side</em>. Turn the phone sideways (landscape).</li>
+        <li><strong>Whole body in frame.</strong> Head to feet, with your hands visible.</li>
+        <li><strong>Good light.</strong> Fitted clothes help.</li>
+        <li>Get into the top of a push-up and hold still for a second. Counting starts then.</li>
+      </ol>
+
+      <div class="options">
+        <label>Camera
+          <select id="facing">
+            <option value="user">Front (selfie)</option>
+            <option value="environment">Back</option>
+          </select>
+        </label>
+        <label>Strictness
+          <select id="strictness">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="strict">Strict</option>
+          </select>
+        </label>
+        <label>Accuracy
+          <select id="model">
+            <option value="lite" selected>Fast (lite)</option>
+            <option value="full">Accurate (full)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="voice" checked> Voice feedback</label>
+      </div>
+
+      <button id="startBtn" class="primary">Start with camera</button>
+      <label class="secondary file-btn">Analyze a video file
+        <input type="file" id="fileInput" accept="video/*" hidden>
+      </label>
+      <p id="loadMsg" class="muted" aria-live="polite"></p>
+
+      <div id="history" class="history" hidden>
+        <h2>Recent sessions</h2>
+        <ul id="historyList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workout screen -->
+  <section id="workout" class="screen" hidden>
+    <div class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+
+      <div class="hud-top">
+        <div class="stat"><span id="repCount">0</span><small>reps</small></div>
+        <div class="stat good"><span id="goodCount">0</span><small>good</small></div>
+        <div class="depth" title="Elbow bend: fill reaches the line at good depth">
+          <div class="depth-fill" id="depthFill"></div>
+          <div class="depth-target" id="depthTarget"></div>
+        </div>
+      </div>
+
+      <div id="status" class="status">Loading…</div>
+      <div id="feedback" class="feedback" hidden>
+        <div id="fbTitle" class="fb-title"></div>
+        <div id="fbTip" class="fb-tip"></div>
+      </div>
+      <div id="debug" class="debug" hidden></div>
+    </div>
+
+    <div class="controls">
+      <button id="debugBtn" class="ghost" title="Show joint angles">Angles</button>
+      <button id="stopBtn" class="primary">Finish</button>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section id="summary" class="screen" hidden>
+    <div class="start-inner">
+      <h1>Session summary</h1>
+      <div class="sum-stats">
+        <div><span id="sumReps">0</span><small>reps</small></div>
+        <div><span id="sumGood">0</span><small>good form</small></div>
+        <div><span id="sumPct">0%</span><small>score</small></div>
+      </div>
+      <div id="sumFocus" class="focus"></div>
+      <h2>Every rep</h2>
+      <ol id="sumList" class="rep-list"></ol>
+      <button id="againBtn" class="primary">Go again</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
