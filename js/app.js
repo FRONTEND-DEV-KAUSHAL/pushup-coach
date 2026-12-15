@@ -44,6 +44,7 @@ let activeSession = null;  // 'upper' | 'lower' | null (rest day)
 let currentEx = null;      // exercise open on the guide screen
 let mode = 'workout';      // 'workout' | 'max' | 'free'
 let stopDemo = () => {};
+let stopRestDemo = () => {};
 let run = null;            // the set in progress
 
 // ---------- navigation ----------
@@ -54,6 +55,7 @@ function show(id) {
   if (id !== 'exercise') inWorkoutFlow = false;
   keepAwake(id === 'set' || id === 'rest' || (id === 'exercise' && inWorkoutFlow));
   if (id !== 'exercise') { stopDemo(); stopDemo = () => {}; }
+  if (id !== 'rest') { stopRestDemo(); stopRestDemo = () => {}; }
   if (id === 'home') renderHome();
   if (id === 'history') renderHistory();
   if (id === 'settings') renderSettings();
@@ -720,6 +722,10 @@ function startRest(item, lastText) {
   restEnd = Date.now() + prefs.restSec * 1000;
   restTenSaid = false;
   show('rest');
+  // Preview the next exercise while resting.
+  const label = item.ex === 'pushup' ? PUSHUP_LEVELS[store.level].name : NAMES[item.ex];
+  stopRestDemo = playDemo($('restDemo'), demoIdFor(item.ex, store.level), label);
+  $('restCredit').hidden = !$('restDemo').classList.contains('photo');
   speak(`Rest. Next, ${NAMES[item.ex]}.`, false);
   clearInterval(restTimer);
   const tick = () => {

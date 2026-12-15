@@ -129,8 +129,12 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
 .controls .primary { flex: 1; }
 
 /* Rest */
-.clock { font-size: clamp(5rem, 30vw, 9rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; margin: 10px 0 20px; }
-#lastSet { text-align: left; }
+.clock { font-size: clamp(4rem, 22vw, 7rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; margin: 4px 0 8px; }
+.wrap.rest-wrap { padding-top: max(16px, 3vh); }
+.rest-demo.photo { max-width: min(280px, 38vh); margin: 10px auto 0; }
+.rest-demo:not(.photo) { max-width: 320px; margin: 10px auto 0; }
+.rest-wrap .credit { margin: 4px 0 6px; }
+#lastSet { text-align: left; margin-top: 14px; }
 #lastSet:empty { display: none; }
 
 /* Free-check summary */
