@@ -48,8 +48,11 @@ let run = null;            // the set in progress
 
 // ---------- navigation ----------
 const SCREENS = ['home', 'exercise', 'set', 'rest', 'summary', 'history', 'settings'];
+let inWorkoutFlow = false; // true from the end of a rest until the next set starts or you leave
 function show(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
+  if (id !== 'exercise') inWorkoutFlow = false;
+  keepAwake(id === 'set' || id === 'rest' || (id === 'exercise' && inWorkoutFlow));
   if (id !== 'exercise') { stopDemo(); stopDemo = () => {}; }
   if (id === 'home') renderHome();
   if (id === 'history') renderHistory();
@@ -314,7 +317,7 @@ function makeTracker(exId) {
 
 // ---------- camera & model ----------
 let fileset = null, landmarker = null, loadedModel = null, modelLoading = null;
-let stream = null, wakeLock = null, rafId = 0, lastVideoTime = -1, showDebug = false;
+let stream = null, rafId = 0, lastVideoTime = -1, showDebug = false;
 
 function ensureModel(kind) {
   if (landmarker && loadedModel === kind && !modelLoading) return Promise.resolve();
@@ -360,14 +363,49 @@ function stopMedia() {
   if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
   video.pause();
   video.srcObject = null;
-  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
 }
 
-async function requestWakeLock() {
-  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
+// ---------- keep the screen on during sets and rest ----------
+// Screen Wake Lock API where supported (Android Chrome, iOS 16.4+, desktop).
+// Fallback for older browsers: a tiny silent looping video, which also stops the screen locking.
+const awake = { wanted: false, lock: null, video: null, pending: null };
+
+async function keepAwake(on) {
+  awake.wanted = on;
+  if (!on) {
+    if (awake.lock) { awake.lock.release().catch(() => {}); awake.lock = null; }
+    if (awake.video) awake.video.pause();
+    return;
+  }
+  if (awake.lock || awake.pending) return;
+  if ('wakeLock' in navigator) {
+    try {
+      awake.pending = navigator.wakeLock.request('screen');
+      const lock = await awake.pending.finally(() => { awake.pending = null; });
+      if (!awake.wanted) { lock.release().catch(() => {}); return; }
+      awake.lock = lock;
+      // The browser drops the lock when the page is hidden; take it back when we can.
+      lock.addEventListener('release', () => { if (awake.lock === lock) awake.lock = null; });
+      if (awake.video) awake.video.pause();
+      return;
+    } catch { /* denied (e.g. battery saver): use the fallback */ }
+  }
+  if (!awake.video) {
+    const v = document.createElement('video');
+    v.src = new URL('../media/keep-awake.mp4', import.meta.url).href;
+    v.muted = true;
+    v.loop = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;';
+    document.body.append(v);
+    awake.video = v;
+  }
+  awake.video.play().catch(() => {});
 }
+
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && run && !run.ended) requestWakeLock();
+  if (document.visibilityState === 'visible' && awake.wanted) keepAwake(true);
 });
 
 // ---------- running a set ----------
@@ -418,7 +456,6 @@ async function startCameraSet() {
   run = { exId: currentEx, kind: tracker.kind, camera: true, tracker, target: setTarget(), ended: false, lastBanner: 0, lastSay: 0, said: {} };
   prepareSetScreen({ camera: true, unit: tracker.kind === 'hold' ? 'sec' : 'reps', target: run.target, showGood: tracker.kind === 'reps' });
   show('set');
-  requestWakeLock();
   speak(tracker.kind === 'hold' ? 'Get into your plank, side on to the camera.' : `Get into position for ${ex.name.toLowerCase()}, side on to the camera.`);
   lastVideoTime = -1;
   rafId = requestAnimationFrame(loop);
@@ -570,7 +607,6 @@ async function startGuidedSet() {
   const me = run;
   prepareSetScreen({ camera: false, unit: 'reps', target: run.target, showGood: false });
   show('set');
-  requestWakeLock();
   const cue = (big, sub = '') => { $('guidedCue').textContent = big; $('guidedSub').textContent = sub; };
   for (const n of [3, 2, 1]) { if (me.ended) return; cue(n, 'Lie face down, arms forward'); speak(String(n)); await sleep(1000); }
   while (!me.ended && (me.target == null || me.count < me.target)) {
@@ -602,7 +638,6 @@ async function startTimerSet() {
   const me = run;
   prepareSetScreen({ camera: false, unit: 'sec', target: run.target, showGood: false });
   show('set');
-  requestWakeLock();
   const cue = (big, sub = '') => { $('guidedCue').textContent = big; $('guidedSub').textContent = sub; };
   for (const n of [5, 4, 3, 2, 1]) { if (me.ended) return; cue(n, 'Get into your plank'); if (n <= 3) speak(String(n)); await sleep(1000); }
   speak('Go. Hold it.');
@@ -702,6 +737,7 @@ function endRest() {
   const item = restItem;
   restItem = null;
   speak('Go.');
+  inWorkoutFlow = true;
   openExercise(item.ex);
 }
 $('skipRest').addEventListener('click', endRest);
